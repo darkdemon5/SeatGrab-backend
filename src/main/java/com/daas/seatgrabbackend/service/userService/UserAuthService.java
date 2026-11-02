@@ -46,7 +46,19 @@ public class UserAuthService {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("Message", "Invalid Credentials"));
         }
 
-        User user = new User(UUID.randomUUID().toString(), userSignupRequestDto.getName(), email, passwordEncoder.encode(userSignupRequestDto.getPassword()), userSignupRequestDto.getDob(), userSignupRequestDto.getCity(), userSignupRequestDto.getBookingsId(), userSignupRequestDto.getPaymentsId(), userSignupRequestDto.getTicketsId(), userSignupRequestDto.isEmailVerified(), LocalDateTime.now());
+//        User user = new User(UUID.randomUUID().toString(), userSignupRequestDto.getName(), email, passwordEncoder.encode(userSignupRequestDto.getPassword()), userSignupRequestDto.getDob(), userSignupRequestDto.getCity(), userSignupRequestDto.getBookingsId(), userSignupRequestDto.getPaymentsId(), userSignupRequestDto.getTicketsId(), userSignupRequestDto.isEmailVerified(), LocalDateTime.now());
+        User user = new User();
+        user.setId(UUID.randomUUID().toString());
+        user.setName(userSignupRequestDto.getName());
+        user.setEmail(email);
+        user.setPassword(passwordEncoder.encode(userSignupRequestDto.getPassword()));
+        user.setDob(userSignupRequestDto.getDob());
+        user.setCity(userSignupRequestDto.getCity());
+        user.setBookingsId(userSignupRequestDto.getBookingsId());
+        user.setPaymentsId(userSignupRequestDto.getPaymentsId());
+        user.setTicketsId(userSignupRequestDto.getTicketsId());
+        user.setEmailVerified(userSignupRequestDto.isEmailVerified());
+        user.setCreatedAt(LocalDateTime.now());
         User savedUser = userRepo.save(user);
 
         UserSignupReponseDto userSignupReponseDto = new UserSignupReponseDto(savedUser.getId(), savedUser.getName(),
