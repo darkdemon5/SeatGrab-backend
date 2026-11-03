@@ -29,4 +29,6 @@ public class Owner {
     private String theaterId;
     private boolean isEmailVerified;
     private LocalDateTime createdAt;
+    private String role;
+
 }

@@ -33,5 +33,6 @@ public class User {
     private List<String> ticketsId;
     private boolean isEmailVerified;
     private LocalDateTime createdAt;
+    private String role;
 
 }

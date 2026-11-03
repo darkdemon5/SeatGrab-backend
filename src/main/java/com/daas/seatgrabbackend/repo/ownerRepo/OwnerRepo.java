@@ -4,6 +4,8 @@ import com.daas.seatgrabbackend.models.Owner;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface OwnerRepo extends MongoRepository<Owner, String> {
 
@@ -12,4 +14,6 @@ public interface OwnerRepo extends MongoRepository<Owner, String> {
     boolean existsByEmail(String email);
 
     Owner getOwnerByEmail(String email);
+
+    Optional<Owner> findOwnerByEmail(String email);
 }

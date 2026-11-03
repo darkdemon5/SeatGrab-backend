@@ -59,6 +59,7 @@ public class UserAuthService {
         user.setTicketsId(userSignupRequestDto.getTicketsId());
         user.setEmailVerified(userSignupRequestDto.isEmailVerified());
         user.setCreatedAt(LocalDateTime.now());
+        user.setRole("ROLE_USER");
         User savedUser = userRepo.save(user);
 
         UserSignupReponseDto userSignupReponseDto = new UserSignupReponseDto(savedUser.getId(), savedUser.getName(),

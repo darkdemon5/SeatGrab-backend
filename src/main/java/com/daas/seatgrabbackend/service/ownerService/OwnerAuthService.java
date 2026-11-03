@@ -63,6 +63,7 @@ public class OwnerAuthService {
            owner.setDob(ownerSignupRequestDto.getDob());
            owner.setEmailVerified(false);
            owner.setCreatedAt(LocalDateTime.now());
+           owner.setRole("ROLE_OWNER");
            Owner savedOwner = ownerRepo.save(owner);
 
            responseDto = new OwnerSignupResponseDto(savedOwner.getId(), savedOwner.getName(), savedOwner.getEmail(), savedOwner.getDob(),savedOwner.isEmailVerified(),savedOwner.getCreatedAt());
