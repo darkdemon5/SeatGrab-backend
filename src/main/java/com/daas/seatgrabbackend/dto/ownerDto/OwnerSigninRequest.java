@@ -10,8 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class OwnerSigninRequest {
 
-    @Email(message = "Please provide a valid email")
-    private String email;
+  @Email(message = "Please provide a valid email")
+  private String email;
 
-    private String password;
+  private String password;
 }

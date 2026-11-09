@@ -1,14 +1,12 @@
 package com.daas.seatgrabbackend.models;
 
-
+import java.time.LocalDateTime;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 @Document
 @Data
@@ -16,13 +14,12 @@ import java.util.List;
 @NoArgsConstructor
 public class Theater {
 
-    @Id
-    private String id;
+  @Id private String id;
 
-    private String name;
-    private String address;
-    private int nosSeats;
-    private String ownerId;
-    private List<String> moviesId;
-    private LocalDateTime createdAt;
+  private String name;
+  private String address;
+  private int nosSeats;
+  private String ownerId;
+  private List<String> moviesId;
+  private LocalDateTime createdAt;
 }
