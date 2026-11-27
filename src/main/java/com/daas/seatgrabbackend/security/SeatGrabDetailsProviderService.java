@@ -4,6 +4,8 @@ import com.daas.seatgrabbackend.models.Owner;
 import com.daas.seatgrabbackend.models.User;
 import com.daas.seatgrabbackend.repo.ownerRepo.OwnerRepo;
 import com.daas.seatgrabbackend.repo.userRepo.UserRepo;
+
+import java.util.Locale;
 import java.util.Optional;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -23,9 +25,11 @@ public class SeatGrabDetailsProviderService implements UserDetailsService {
 
   @Override
   public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+    String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
 
-    Optional<User> user = userRepo.findUserByEmail(email);
-    Optional<Owner> owner = ownerRepo.findOwnerByEmail(email);
+
+    Optional<User> user = userRepo.findUserByEmail(normalizedEmail);
+    Optional<Owner> owner = ownerRepo.findOwnerByEmail(normalizedEmail);
 
     if (user.isPresent() && owner.isPresent()) {
       throw new UsernameNotFoundException("Ambiguous account identity");
@@ -35,14 +39,20 @@ public class SeatGrabDetailsProviderService implements UserDetailsService {
       User account = user.get();
 
       return new SeatGrabDetailsProvider(
-          account.getId(), account.getEmail(), account.getPassword(), account.getRole());
+          account.getId(),
+              account.getEmail(),
+              account.getPassword(),
+              account.getRole());
     }
 
     if (owner.isPresent()) {
       Owner account = owner.get();
 
       return new SeatGrabDetailsProvider(
-          account.getId(), account.getEmail(), account.getPassword(), account.getRole());
+          account.getId(),
+              account.getEmail(),
+              account.getPassword(),
+              account.getRole());
     }
 
     throw new UsernameNotFoundException("Account not found!");

@@ -16,6 +16,7 @@ public class UserSigninResponseDto {
   private String email;
   private String dob;
   private String city;
+  private String role;
   private List<String> bookingsId;
   private List<String> paymentsId;
   private List<String> ticketsId;

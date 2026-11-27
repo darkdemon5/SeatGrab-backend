@@ -1,26 +1,45 @@
 package com.daas.seatgrabbackend.service.userService;
 
 import com.daas.seatgrabbackend.dto.userDto.*;
+import com.daas.seatgrabbackend.extraComponents.MailNormalization;
 import com.daas.seatgrabbackend.models.User;
 import com.daas.seatgrabbackend.repo.userRepo.UserRepo;
-import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
+import com.daas.seatgrabbackend.extraComponents.GetSetData;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
 
 @Service
 public class UserAuthService {
 
   private final UserRepo userRepo;
-  private final PasswordEncoder passwordEncoder;
+  private final AuthenticationManager authenticationManager;
+  private final SecurityContextRepository securityContextRepository;
+  private final GetSetData getSetData;
+  private final MailNormalization mailNormalization;
 
-  public UserAuthService(UserRepo userRepo, PasswordEncoder passwordEncoder) {
+  public UserAuthService(
+          UserRepo userRepo,
+          AuthenticationManager authenticationManager,
+          SecurityContextRepository securityContextRepository,
+          GetSetData getSetData,
+          MailNormalization mailNormalization) {
     this.userRepo = userRepo;
-    this.passwordEncoder = passwordEncoder;
+    this.authenticationManager = authenticationManager;
+    this.securityContextRepository = securityContextRepository;
+    this.getSetData = getSetData;
+    this.mailNormalization = mailNormalization;
   }
 
   public ResponseEntity<?> getUser(String userId) {
@@ -30,95 +49,47 @@ public class UserAuthService {
 
     Optional<User> user = userRepo.findUserById(userId);
     User foundUser = user.orElseThrow();
-
-    GetUserResponseDto getUserResponseDto =
-        new GetUserResponseDto(
-            foundUser.getId(),
-            foundUser.getName(),
-            foundUser.getEmail(),
-            foundUser.getDob(),
-            foundUser.getCity(),
-            foundUser.getBookingsId(),
-            foundUser.getPaymentsId(),
-            foundUser.getTicketsId(),
-            foundUser.isEmailVerified(),
-            foundUser.getCreatedAt());
+    GetUserResponseDto getUserResponseDto = new GetUserResponseDto();
+    getUserResponseDto = getSetData.GetUserResponseGetterSetter(foundUser, getUserResponseDto);
 
     return ResponseEntity.status(HttpStatus.ACCEPTED)
         .body(Map.of("Message", "User found", "User data", getUserResponseDto));
   }
 
+
   public ResponseEntity<?> signUpUser(UserSignupRequestDto userSignupRequestDto) {
     String email = userSignupRequestDto.getEmail();
-    if (userRepo.existsUserByEmail(email)) {
+    if (!mailNormalization.UserEmailDuplicateCheck(email)) {
       return ResponseEntity.status(HttpStatus.BAD_REQUEST)
           .body(Map.of("Message", "Invalid Credentials"));
     }
 
-    //        User user = new User(UUID.randomUUID().toString(), userSignupRequestDto.getName(),
-    // email, passwordEncoder.encode(userSignupRequestDto.getPassword()),
-    // userSignupRequestDto.getDob(), userSignupRequestDto.getCity(),
-    // userSignupRequestDto.getBookingsId(), userSignupRequestDto.getPaymentsId(),
-    // userSignupRequestDto.getTicketsId(), userSignupRequestDto.isEmailVerified(),
-    // LocalDateTime.now());
     User user = new User();
-    user.setId(UUID.randomUUID().toString());
-    user.setName(userSignupRequestDto.getName());
-    user.setEmail(email);
-    user.setPassword(passwordEncoder.encode(userSignupRequestDto.getPassword()));
-    user.setDob(userSignupRequestDto.getDob());
-    user.setCity(userSignupRequestDto.getCity());
-    user.setBookingsId(userSignupRequestDto.getBookingsId());
-    user.setPaymentsId(userSignupRequestDto.getPaymentsId());
-    user.setTicketsId(userSignupRequestDto.getTicketsId());
-    user.setEmailVerified(userSignupRequestDto.isEmailVerified());
-    user.setCreatedAt(LocalDateTime.now());
-    user.setRole("ROLE_USER");
+    user = getSetData.UserSignupGetterSetter(user, userSignupRequestDto);
     User savedUser = userRepo.save(user);
-
-    UserSignupReponseDto userSignupReponseDto =
-        new UserSignupReponseDto(
-            savedUser.getId(),
-            savedUser.getName(),
-            savedUser.getEmail(),
-            savedUser.getDob(),
-            savedUser.getCity(),
-            savedUser.getBookingsId(),
-            savedUser.getPaymentsId(),
-            savedUser.getTicketsId(),
-            savedUser.isEmailVerified(),
-            savedUser.getCreatedAt());
+    UserSignupReponseDto userSignupReponseDto = new UserSignupReponseDto();
+    userSignupReponseDto = getSetData.UserSignupResponseGetterSetter(savedUser, userSignupReponseDto);
 
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(Map.of("message", "Signed Up!!!", "user data", userSignupReponseDto));
   }
 
-  public ResponseEntity<?> signInUser(UserSigninRequestDto userSigninRequestDto) {
-    String email = userSigninRequestDto.getEmail();
-    if (!userRepo.existsUserByEmail(email)) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-          .body(Map.of("Message", "Invalid Credentials"));
-    }
 
+  public ResponseEntity<?> signInUser(UserSigninRequestDto userSigninRequestDto, HttpServletRequest httpRequest,
+                                      HttpServletResponse httpResponse) {
+
+    String email = userSigninRequestDto.getEmail().trim().toLowerCase(Locale.ROOT);
+
+    Authentication authentication = authenticationManager.authenticate(
+            UsernamePasswordAuthenticationToken.unauthenticated(email, userSigninRequestDto.getPassword()));
+    SecurityContext context = SecurityContextHolder.createEmptyContext();
+    context.setAuthentication(authentication);
+    SecurityContextHolder.setContext(context);
+    securityContextRepository.saveContext(context, httpRequest, httpResponse);
     Optional<User> user = userRepo.findUserByEmail(email);
     User foundUser = user.orElseThrow();
-
-    if (!passwordEncoder.matches(userSigninRequestDto.getPassword(), foundUser.getPassword())) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-          .body(Map.of("Message", "Invalid Credentials pass"));
-    }
-    UserSigninResponseDto userSigninResponseDto =
-        new UserSigninResponseDto(
-            foundUser.getId(),
-            foundUser.getName(),
-            foundUser.getEmail(),
-            foundUser.getDob(),
-            foundUser.getCity(),
-            foundUser.getBookingsId(),
-            foundUser.getPaymentsId(),
-            foundUser.getTicketsId(),
-            foundUser.isEmailVerified(),
-            foundUser.getCreatedAt());
+    UserSigninResponseDto userSigninResponseDto = new UserSigninResponseDto();
+    userSigninResponseDto = getSetData.UserSigninResponseGetterSetter(foundUser, userSigninResponseDto);
 
     return ResponseEntity.status(HttpStatus.ACCEPTED)
         .body(Map.of("message", "Signed In!!!", "user data", userSigninResponseDto));

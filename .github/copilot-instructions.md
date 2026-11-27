@@ -6,7 +6,7 @@
 - Application entry point: `com.daas.seatgrabbackend.SeatGrabBackendApplication`.
 - Default port: `8080`.
 - MongoDB is configured with `spring.mongodb.uri=${MONGO}` in `src/main/resources/application.properties`.
-- Owner authentication under `/api/owner` is the most complete vertical slice: owner lookup, signup, and sign-in DTOs/routes are present. User signup/sign-in/lookup code also exists under `/api/user`, but it is still evolving. JWT/email verification are not yet implemented.
+- Owner and user authentication routes are present under `/api/owner` and `/api/user`. Authentication is session-based; JWT and email verification are not implemented.
 - The MVP is a movie reservation system: owners manage theaters, movies, and showtimes; customers browse a movie, choose its showtime, reserve capacity, pay through a mock flow, and receive a ticket. Exact seat selection and later payment/recommendation/refund/search/production-email work are planned extensions.
 
 ## Build, test, and run
@@ -21,7 +21,7 @@ $env:MONGO = "mongodb://localhost:27017/seatgrab"
 .\mvnw.cmd spring-boot:run
 ```
 
-There is no dedicated lint or formatter plugin in `pom.xml`. The existing test is a Spring context-load smoke test; context/integration tests require a reachable MongoDB instance and a valid `MONGO` value.
+`pom.xml` configures `fmt-maven-plugin` with Google Java style. The existing test is a Spring context-load smoke test; context/integration tests require a reachable MongoDB instance and a valid `MONGO` value.
 
 ## High-level architecture
 
@@ -32,7 +32,7 @@ The backend is a feature-oriented Spring MVC application using controller/servic
 - `repo/` contains Spring Data MongoDB repository interfaces. `OwnerRepo` and `UserRepo` persist authentication documents and expose derived lookup methods.
 - `models/` contains MongoDB `@Document` records for owners, users, theaters, movies, showtimes, bookings, tickets, and payments. Cross-document relationships use ID fields rather than nested object graphs.
 - `dto/` contains API request/response types. Owner DTOs live in `dto.ownerDto`; response DTOs must not expose password hashes or verification/access tokens.
-- `security/` contains shared configuration. `PasswordConfig` exposes a `PasswordEncoder`; `SecurityConfig` currently disables CSRF, enables HTTP Basic, permits only `POST /api/owner/**`, and requires authentication for every other request. Do not describe HTTP Basic as JWT authentication until JWT is actually added.
+- `security/` contains shared configuration. `PasswordConfig` exposes a `PasswordEncoder`; `SecurityConfig` uses session-based authentication with CSRF protection, a custom `DaoAuthenticationProvider`/`UserDetailsService`, a 30-minute session timeout, one concurrent session per account, and session-fixation migration. Signup, signin, and the CSRF helper GET routes are public to authorization, but unsafe requests still require a valid CSRF token. Owner and user API routes require their respective roles; other routes require authentication. `/api/logout` invalidates the session.
 
 The intended feature flow is owner setup -> movie catalog -> owner-managed showtimes -> movie-filtered showtimes -> quantity-based reservation/temporary holds -> mock payment -> ticket. Preserve this order when adding new slices.
 
@@ -47,7 +47,7 @@ The intended feature flow is owner setup -> movie catalog -> owner-managed showt
 - Use the injected `PasswordEncoder` bean for password hashing and matching. Do not instantiate `BCryptPasswordEncoder` inside business methods.
 - Do not compare a newly encoded raw password with a stored hash; use `PasswordEncoder.matches(rawPassword, storedHash)` for sign-in.
 - Server-controlled fields must not come from signup requests: IDs, timestamps, verification state/tokens, roles, and password hashes are generated or changed by the server.
-- Bind JSON request DTOs explicitly at controller boundaries and apply `@Valid` where DTO constraints exist.
+- Bind JSON request DTOs explicitly at controller boundaries and apply `@Valid` where DTO constraints exist. Add appropriate Bean Validation constraints to request DTO fields; do not rely on controller annotations alone.
 - Keep API DTOs separate from Mongo documents. Never return `Owner` directly because it contains sensitive authentication fields.
 - Owner email uniqueness needs both an application-level check and a MongoDB unique index; handle duplicate-key failures from concurrent signup requests.
 - Use explicit response DTOs instead of `ResponseEntity<?>` when the success payload has a stable shape. Keep error mapping consistent with the current explicit status conventions (`201`, `404`, `409`, and `400`) until centralized exception handling is introduced.
@@ -62,7 +62,7 @@ The intended feature flow is owner setup -> movie catalog -> owner-managed showt
 
 - Confirm that `OwnerRepo extends MongoRepository<Owner, String>` matches `Owner.id` and all owner service/controller parameters.
 - Signup/sign-in are still evolving. Email verification and JWT access tokens are planned, not implemented.
-- The current `/api/owner/me` route temporarily accepts an owner ID; the eventual authenticated implementation should resolve the owner from the security principal/token instead.
-- The user controller currently exposes `/api/user/sigin` (spelled with one `n`); preserve or migrate this route deliberately because changing it is an API compatibility decision.
+- The `/api/owner/me` and `/api/user/me` routes currently accept an account ID in the request body; this is temporary and should be changed to resolve the account from the authenticated principal to prevent users from requesting another account's details.
+- User sign-in is exposed at `POST /api/user/signin`.
 - User authentication currently accepts several server-owned fields from the signup DTO and has evolving response/status behavior; review the DTO and service before extending it rather than copying the owner flow mechanically.
 - Review `pom.xml` before adding persistence code: MongoDB is the chosen persistence technology, while JPA is not part of the document model.

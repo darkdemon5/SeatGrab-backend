@@ -3,6 +3,8 @@ package com.daas.seatgrabbackend.controller.userAuth;
 import com.daas.seatgrabbackend.dto.userDto.UserSigninRequestDto;
 import com.daas.seatgrabbackend.dto.userDto.UserSignupRequestDto;
 import com.daas.seatgrabbackend.service.userService.UserAuthService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,8 +31,8 @@ public class UserAuthController {
   }
 
   @PostMapping("/signin")
-  public ResponseEntity<?> signInUser(@RequestBody UserSigninRequestDto userSigninRequestDto) {
+  public ResponseEntity<?> signInUser(@RequestBody UserSigninRequestDto userSigninRequestDto, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
 
-    return userAuthService.signInUser(userSigninRequestDto);
+    return userAuthService.signInUser(userSigninRequestDto, httpRequest, httpResponse);
   }
 }

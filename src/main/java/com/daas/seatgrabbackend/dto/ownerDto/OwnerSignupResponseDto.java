@@ -14,6 +14,7 @@ public class OwnerSignupResponseDto {
   private String name;
   private String email;
   private String dob;
+  private String role;
   private boolean isEmailVerified;
   private LocalDateTime createdAt;
 }

@@ -15,8 +15,4 @@ public class UserSignupRequestDto {
   private String password;
   private String dob;
   private String city;
-  private List<String> bookingsId;
-  private List<String> paymentsId;
-  private List<String> ticketsId;
-  private boolean isEmailVerified;
 }

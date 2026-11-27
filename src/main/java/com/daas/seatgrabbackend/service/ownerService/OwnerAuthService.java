@@ -80,6 +80,7 @@ public class OwnerAuthService {
       owner.setPassword(passwordEncoder.encode(ownerSignupRequestDto.getPassword()));
       owner.setDob(ownerSignupRequestDto.getDob());
       owner.setEmailVerified(false);
+      owner.setBusinessName(ownerSignupRequestDto.getBusinessName());
       owner.setCreatedAt(LocalDateTime.now());
       owner.setRole("ROLE_OWNER");
       Owner savedOwner = ownerRepo.save(owner);

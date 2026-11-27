@@ -15,10 +15,12 @@ public class UserSignupReponseDto {
   private String name;
   private String email;
   private String dob;
+  private String role;
   private String city;
   private List<String> bookingsId;
   private List<String> paymentsId;
   private List<String> ticketsId;
   private boolean isEmailVerified;
   private LocalDateTime createdAt;
+
 }
