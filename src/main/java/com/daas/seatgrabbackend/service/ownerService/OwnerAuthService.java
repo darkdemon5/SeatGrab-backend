@@ -91,6 +91,7 @@ public class OwnerAuthService {
               savedOwner.getName(),
               savedOwner.getEmail(),
               savedOwner.getDob(),
+              savedOwner.getRole(),
               savedOwner.isEmailVerified(),
               savedOwner.getCreatedAt());
     } catch (Exception e) {
